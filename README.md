@@ -68,7 +68,7 @@ Older series are fully supported and produce the same artifact set:
 
 4.21 and 5.0 carry the same weakness/edge counts; 5.0 changes the schema namespace and renames categories to groupings. Every version is a DAG (0 cycles).
 
-## Merged view (4.0–5.0)
+## Merged view (1.0–5.0)
 
 `data/merged/cwec_merged.xml` merges all 55 catalogs into a single catalog; `out/merged/` contains the graphs built from it:
 
@@ -135,6 +135,7 @@ Node counts sum to more than 984 because shared nodes appear in several pillar s
 cwe-graphs/
   data/v<version>/cwec_v<version>.xml(.zip)   raw MITRE catalogs
   out/merged/                                 graphs built from the merged catalog
+  out/merged/heterogeneous/                   full weakness + grouping heterogeneous graph
   data/merged/cwec_merged.xml                 merged CWE XML (1.0-5.0)
   dist/cwe-<version>.zip                      one self-contained zip per version
   dist/cwe-merged.zip                         merged 1.0-5.0 package

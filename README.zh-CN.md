@@ -68,7 +68,7 @@ CWE 1.x–4.x 使用 **Category**；5.0 把同一层改名为 **Grouping**。解
 
 4.21 与 5.0 的 Weakness/边数相同；5.0 改变了 schema 命名空间，并把 category 改称 grouping。所有版本都是 DAG（0 环）。
 
-## 合并视图（4.0–5.0）
+## 合并视图（1.0–5.0）
 
 `data/merged/cwec_merged.xml` 把 55 个 catalog 合并成一份 XML；`out/merged/` 是基于这份 XML 生成的图：
 
@@ -135,6 +135,7 @@ Grouping 是**组织层**，不属于弱点的父子层次，因此单独出图�
 cwe-graphs/
   data/v<version>/cwec_v<version>.xml(.zip)   原始 MITRE 数据
   out/merged/                                 由合并 catalog 生成的图
+  out/merged/heterogeneous/                   弱点 + grouping 全量异构图
   data/merged/cwec_merged.xml                 合并后的 CWE XML（1.0-5.0）
   dist/cwe-<version>.zip                      每个版本一个独立 zip
   dist/cwe-merged.zip                         合并 1.0-5.0 包
