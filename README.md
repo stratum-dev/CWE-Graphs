@@ -8,11 +8,13 @@ This subproject was originally developed for the research paper *SIGMA: Semantic
 
 To support academic exchange, research reproducibility, and further exploration in related research areas, this subproject is released independently as an open-source project for researchers to reference and use.
 
-Open the `out/index.html` in browser for the version matrix and navigation. If you do not want to build locally, download the latest build:
+Open `out/v<version>/index.html` for a specific version, or `out/merged/index.html` for the merged view. If you do not want to build locally, each version is published as its own zip (plus a merged zip) on the latest release:
 
-**[cwe-graphs.zip — latest release](https://github.com/stratum-dev/CWE-Graphs/releases/latest/download/cwe-graphs.zip)**
+- **Merged 1.0–5.0:** [cwe-merged.zip](https://github.com/stratum-dev/CWE-Graphs/releases/latest/download/cwe-merged.zip)
+- **Example — CWE 5.0:** [cwe-5.0.zip](https://github.com/stratum-dev/CWE-Graphs/releases/latest/download/cwe-5.0.zip)
+- **All assets:** [latest release page](https://github.com/stratum-dev/CWE-Graphs/releases/latest)
 
-Unzip it and open `out/index.html`. The package contains all 55 versions, both complete-DAG layouts, per-pillar/top-level subgraphs, and the CSV/JSON data.
+The URL pattern is `.../releases/latest/download/cwe-<version>.zip`. Unzip the chosen zip and open `index.html`: it contains that version's layered and force-directed DAGs, subgraphs, and CSV/JSON data. The merged zip also contains `cwec_merged.xml`.
 
 ## Data source
 
@@ -82,7 +84,7 @@ Open `out/merged/index.html` for the layered/force-directed tabs, or read `out/m
 python -I scripts/merge_versions.py --require-all   # writes data/merged/cwec_merged.xml + out/merged/
 ```
 
-A full `build_all.py` run generates it automatically; pass `--no-merge` to skip it.
+A full `build_all.py` run generates it automatically; pass `--no-merge` to skip it. The merged release asset is `dist/cwe-merged.zip`.
 
 ## Graph structure (CWE 5.0, View 1000)
 
@@ -132,9 +134,10 @@ Node counts sum to more than 984 because shared nodes appear in several pillar s
 ```
 cwe-graphs/
   data/v<version>/cwec_v<version>.xml(.zip)   raw MITRE catalogs
-  out/index.html                              all-version matrix
   out/merged/                                 graphs built from the merged catalog
   data/merged/cwec_merged.xml                 merged CWE XML (1.0-5.0)
+  dist/cwe-<version>.zip                      one self-contained zip per version
+  dist/cwe-merged.zip                         merged 1.0-5.0 package
   out/v<version>/                             one complete artifact set
     index.html
     cwe-dag-full.svg
@@ -153,6 +156,7 @@ cwe-graphs/
   scripts/make_index.py                       HTML indexes
   scripts/build_all.py                        parallel build over all versions
   scripts/merge_versions.py                   merge catalogs into one XML + total graph
+  scripts/package_release.py                  package out/ into dist/cwe-*.zip
 ```
 
 ### Per-version files
@@ -210,10 +214,12 @@ python -I scripts/build_all.py --jobs 1         # sequential (old behavior)
 python -I scripts/build_all.py --only 5.0       # one version
 python -I scripts/build_all.py --offline        # use local data only, no network
 python -I scripts/build_all.py --no-sfdp        # skip force-directed posters (faster)
+python -I scripts/build_all.py --no-package     # skip dist/*.zip packaging
 python -I scripts/merge_versions.py --require-all  # merged union view (also automatic)
+python -I scripts/package_release.py            # package out/ into dist/*.zip
 ```
 
-`build_all.py` calls the fetcher automatically for the selected versions, then builds `out/v<version>/` with a worker pool. The GitHub workflow goes further and runs one matrix job per version plus a separate `merged` job, so CI wall time is a few minutes instead of the serial sum. To add a future release, run `fetch_cwe.py --versions <new-version>` or pass it to `build_all.py --only <new-version>`; the downloader will pick it up.
+`build_all.py` calls the fetcher automatically for the selected versions, then builds `out/v<version>/` with a worker pool. The GitHub workflow goes further and runs one matrix job per version plus a separate `merged` job, so CI wall time is a few minutes instead of the serial sum. Each matrix job uploads its own `cwe-<version>.zip`; the release publishes one asset per version plus `cwe-merged.zip`. To add a future release, run `fetch_cwe.py --versions <new-version>` or pass it to `build_all.py --only <new-version>`; the downloader will pick it up.
 
 Manual single-version run:
 

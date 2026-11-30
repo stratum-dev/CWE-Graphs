@@ -33,6 +33,7 @@ sys.path.insert(0, HERE)
 
 from build_cwe_dag import parse as parse_catalog  # noqa: E402
 from fetch_cwe import KNOWN_VERSIONS  # noqa: E402
+from make_index import version_index  # noqa: E402
 
 CANONICAL_VIEW = "1000"
 
@@ -256,6 +257,7 @@ The merged catalog is `data/merged/cwec_merged.xml`; a copy is included as
         if with_sfdp:
             cmd.append("--sfdp")
         subprocess.run(cmd, check=True)
+        version_index(out_dir)
 
 
 if __name__ == "__main__":

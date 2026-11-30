@@ -4,7 +4,8 @@
 Usage:
     python -I make_index.py <out_root>
 
-Writes <out_root>/index.html (all versions) and <out_root>/v<version>/index.html.
+Writes <out_root>/v<version>/index.html and <out_root>/merged/index.html.
+There is no combined all-versions page: each version is self-contained.
 Run it after build_cwe_dag.py and render_graphs.py.
 """
 import html
@@ -172,7 +173,7 @@ def version_index(vdir):
 <header>
   <h1>CWE {esc(version)} — Numbering Hierarchy as a DAG</h1>
   <p>{src['file']} · released {esc(src['release_date'])} · View {esc(dag['view'])} "{esc(dag['view_name'])}".
-  Edge direction is parent → child (<code>ChildOf</code>). <a href="../index.html">← All versions</a></p>
+  Edge direction is parent → child (<code>ChildOf</code>).</p>
 </header>
 <main>
   <div class="tiles">
@@ -224,89 +225,18 @@ def version_index(vdir):
         fh.write(page)
 
 
-def root_index(out_root):
-    rows = []
-    versions = []
-    for name in os.listdir(out_root):
-        stats_path = os.path.join(out_root, name, "cwe_stats.json")
-        if name.startswith("v") and os.path.exists(stats_path):
-            versions.append((stats_path, name))
-    def key(item):
-        path, name = item
-        parts = name[1:].split(".")
-        return tuple(int(p) for p in parts)
-    for stats_path, dirname in sorted(versions, key=key, reverse=True):
-        s = load(stats_path)
-        d = s["canonical_dag"]
-        g = "Categories" if s["source"].get("group_element") == "Category" else "Groupings"
-        rows.append(
-            f"<tr><td><a href=\"{dirname}/index.html\">CWE {esc(s['source']['cwe_version'])}</a></td>"
-            f"<td>{esc(s['source']['release_date'])}</td>"
-            f"<td>{esc(d['view_name'])}</td>"
-            f"<td>{d['nodes']}</td><td>{d['edges']}</td><td>{d['roots']}</td>"
-            f"<td>{d['max_depth']}</td><td>{d['multi_parent_nodes']}</td>"
-            f"<td>{s['entries']['groupings']} {g.lower()}</td>"
-            f"<td><a href=\"{dirname}/cwe-dag-full.svg\">SVG</a></td></tr>")
-    merged_row = ""
-    merged_stats = os.path.join(out_root, "merged", "cwe_stats.json")
-    if os.path.exists(merged_stats):
-        ms = load(merged_stats)
-        md = ms["canonical_dag"]
-        merged_row = (
-            f'<tr style="background:#eef6fb"><td><a href="merged/index.html">'
-            f'{esc(ms["source"]["cwe_version"])}</a></td>'
-            f'<td>{esc(ms["source"]["release_date"])}</td>'
-            f'<td>{esc(md["view_name"])}</td>'
-            f'<td>{md["nodes"]}</td><td>{md["edges"]}</td><td>{md["roots"]}</td>'
-            f'<td>{md["max_depth"]}</td><td>{md["multi_parent_nodes"]}</td>'
-            f'<td>{ms["entries"]["groupings"]} groupings</td>'
-            f'<td><a href="merged/cwe-dag-full.svg">SVG</a></td></tr>')
-        merged_note = ('The highlighted row is the merged view: the union of all catalogs, '
-                       'with every relationship shown uniformly. ')
-    else:
-        merged_note = ""
-
-    page = f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CWE Numbering Hierarchy as a DAG — all versions</title>
-<style>{CSS}</style>
-</head>
-<body>
-<header>
-  <h1>CWE Numbering Hierarchy as a DAG</h1>
-  <p>Every CWE catalog from 1.0 through 5.0, parsed from MITRE's official XML. Each version has its own directory with the complete DAG, subgraphs and CSV data.</p>
-</header>
-<main>
-  <section>
-    <h2>Versions <small>latest first</small></h2>
-    <table>
-      <tr><th>Version</th><th>Released</th><th>View 1000 name</th><th>Weaknesses</th><th>ChildOf edges</th><th>Roots</th><th>Depth</th><th>Multi-parent</th><th>Grouping layer</th><th>Full DAG</th></tr>
-      {merged_row}{''.join(rows)}
-    </table>
-  </section>
-  <p class="note">{merged_note}CWE 1.x–4.x use <code>&lt;Category&gt;</code>; CWE 5.0 renamed the same layer to <code>&lt;Grouping&gt;</code>. Source archives: <code>data/v&lt;version&gt;/</code>. Build with <code>python -I scripts/build_all.py</code>.</p>
-  <footer>Data: MITRE CWE · rendered with Graphviz · see <code>README.md</code></footer>
-</main>
-</body>
-</html>
-"""
-    with open(os.path.join(out_root, "index.html"), "w", encoding="utf-8") as fh:
-        fh.write(page)
-
-
 def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     out_root = os.path.abspath(sys.argv[1])
+    stale = os.path.join(out_root, "index.html")
+    if os.path.exists(stale):
+        os.remove(stale)
     for name in sorted(os.listdir(out_root)):
         vdir = os.path.join(out_root, name)
         if (name.startswith("v") or name == "merged") and os.path.exists(
                 os.path.join(vdir, "cwe_stats.json")):
             version_index(vdir)
-    root_index(out_root)
 
 
 if __name__ == "__main__":

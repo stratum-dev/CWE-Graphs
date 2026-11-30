@@ -71,14 +71,11 @@ jobs:
       - name: Build CWE ${{ matrix.version }}
         run: python -I scripts/build_all.py --only ${{ matrix.version }} --offline
 
-      - name: Remove shared index before upload
-        run: rm -f out/index.html
-
-      - name: Upload version build
+      - name: Upload version zip
         uses: actions/upload-artifact@v4
         with:
-          name: out-${{ matrix.version }}
-          path: out
+          name: zip-${{ matrix.version }}
+          path: dist/cwe-${{ matrix.version }}.zip
           if-no-files-found: error
           overwrite: true
           retention-days: 7
@@ -108,11 +105,14 @@ jobs:
       - name: Build merged 1.0-5.0 view
         run: python -I scripts/merge_versions.py --require-all
 
-      - name: Upload merged build
+      - name: Package merged zip
+        run: python -I scripts/package_release.py --out out --dist dist --merged-only
+
+      - name: Upload merged zip
         uses: actions/upload-artifact@v4
         with:
-          name: out-merged
-          path: out
+          name: zip-merged
+          path: dist/cwe-merged.zip
           if-no-files-found: error
           overwrite: true
           retention-days: 7
@@ -122,46 +122,15 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Download all version builds
+      - name: Download all version zips
         uses: actions/download-artifact@v4
         with:
-          pattern: out-*
-          path: out
+          pattern: zip-*
+          path: dist
           merge-multiple: true
 
-      - name: Rebuild indexes
-        run: python -I scripts/make_index.py out
-
-      - name: Package release
-        run: |
-          mkdir -p dist/cwe-graphs
-          cp -r out dist/cwe-graphs/out
-          cp -r scripts dist/cwe-graphs/scripts
-          cp README.md README.zh-CN.md requirements.txt dist/cwe-graphs/
-          find dist/cwe-graphs -type d -name __pycache__ -prune -exec rm -rf {} +
-          find dist/cwe-graphs -type f -name '*.pyc' -delete
-
-          {
-            echo "CWE graphs build"
-            echo "commit: ${GITHUB_SHA}"
-            echo "ref: ${GITHUB_REF_NAME}"
-            echo "run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-            echo "built: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-            echo "versions: $(ls out | grep '^v' | sed 's/^v//' | sort -V | tr '\n' ' ')"
-          } > dist/cwe-graphs/BUILD.txt
-
-          cd dist
-          zip -9 -r ../cwe-graphs.zip cwe-graphs
-          cd ..
-          ls -lh cwe-graphs.zip
+      - name: List release assets
+        run: ls -lh dist/*.zip
 
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
@@ -172,11 +141,13 @@ jobs:
             Automated build from `${{ github.sha }}` on `${{ github.ref_name }}`.
 
             - Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-            - Download `cwe-graphs.zip`, unzip it, then open `out/index.html`.
+            - Each asset is self-contained: `cwe-<version>.zip` for one catalog,
+              or `cwe-merged.zip` for the merged 1.0–5.0 view.
+            - Unzip the one you need and open `index.html`.
 
-            Includes every fetched catalog (CWE 1.0–5.0, 55 catalogs): complete
-            layered and force-directed DAGs, per-pillar/top-level subgraphs, and CSV/JSON data.
-            The merged union view is under `out/merged/` (historical-only edges dashed).
-          files: cwe-graphs.zip
+            Includes every catalog (CWE 1.0–5.0, 55 versions): layered and
+            force-directed DAGs, subgraphs, and CSV/JSON data. The merged zip
+            also contains `cwec_merged.xml`.
+          files: dist/*.zip
           make_latest: true
           token: ${{ secrets.GITHUB_TOKEN }}

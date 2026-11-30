@@ -5,6 +5,7 @@ __pycache__/
 .pkg-test/
 out
 data
+dist
 !scripts/*.py
 !requirements.txt
 .vtest

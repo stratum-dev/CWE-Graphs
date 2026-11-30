@@ -4,7 +4,7 @@
 Usage:
     python -I build_all.py [--only 4.0,4.21,5.0] [--jobs N] [--offline]
                            [--force-download] [--skip-render] [--no-sfdp]
-                           [--no-merge]
+                           [--no-merge] [--no-package]
 
 By default, missing catalogs are fetched from MITRE over the network before
 building (see fetch_cwe.py). Pass --offline to use only local data, or
@@ -14,8 +14,8 @@ Versions are built in parallel. --jobs defaults to min(4, CPU count); use
 --jobs 1 for the old sequential behavior.
 
 Each version is written to out/v<version>/. Existing output directories for
-the selected versions are replaced. Afterwards out/index.html and one
-index.html per version are generated.
+the selected versions are replaced. Afterwards one index.html per version
+is generated (no combined all-versions page).
 
 Both complete-DAG layouts are produced by default: the layered `dot` graph
 (cwe-dag-full.svg) and the force-directed `sfdp` poster
@@ -23,6 +23,9 @@ Both complete-DAG layouts are produced by default: the layered `dot` graph
 
 When all catalogs are built (no --only), the union "merged" view is generated
 in out/merged/ as well. Pass --no-merge to skip it.
+
+Release zips are written to dist/: one cwe-<version>.zip per version and
+cwe-merged.zip for the union view. Pass --no-package to skip packaging.
 """
 import concurrent.futures
 import importlib.util
@@ -180,7 +183,20 @@ def main():
 
     subprocess.run([sys.executable, "-I", os.path.join(HERE, "make_index.py"), out_root],
                    check=True)
-    print("\nDone: out/index.html")
+
+    if "--no-package" not in args:
+        print("\nPackaging release zips in dist/ ...", flush=True)
+        cmd = [sys.executable, "-I", os.path.join(HERE, "package_release.py"),
+               "--out", out_root, "--dist", os.path.join(ROOT, "dist")]
+        if only:
+            cmd += ["--versions", ",".join(
+                sorted(only, key=lambda v: tuple(int(p) for p in v.split("."))))]
+            cmd.append("--skip-merged")
+        elif "--no-merge" in args:
+            cmd.append("--skip-merged")
+        subprocess.run(cmd, check=True)
+
+    print("\nDone: out/")
 
 
 if __name__ == "__main__":

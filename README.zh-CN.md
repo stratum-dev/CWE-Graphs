@@ -8,11 +8,13 @@
 
 为便于学术交流、研究复现及其他相关课题的探索，本项目现作为独立子项目开源发布，供研究人员参考和使用。
 
-使用浏览器，打开 `out/index.html` 查看版本矩阵和导航。如果读者不想在本地构建，直接下载最新包：
+使用浏览器打开 `out/v<version>/index.html` 查看指定版本，或打开 `out/merged/index.html` 查看合并视图。如果读者不想在本地构建，每个版本都单独发布一个 zip（另有一个合并包）：
 
-**[cwe-graphs.zip — 最新 Release](https://github.com/stratum-dev/CWE-Graphs/releases/latest/download/cwe-graphs.zip)**
+- **合并 1.0–5.0：** [cwe-merged.zip](https://github.com/stratum-dev/CWE-Graphs/releases/latest/download/cwe-merged.zip)
+- **示例 — CWE 5.0：** [cwe-5.0.zip](https://github.com/stratum-dev/CWE-Graphs/releases/latest/download/cwe-5.0.zip)
+- **全部资产：** [最新 Release 页面](https://github.com/stratum-dev/CWE-Graphs/releases/latest)
 
-解压后打开 `out/index.html`。包内包含全部 55 个版本、两种完整 DAG 布局、各 Pillar/顶层子图，以及 CSV/JSON 数据。
+地址模式为 `.../releases/latest/download/cwe-<version>.zip`。解压后打开 `index.html`，其中包含该版本的分层/力导向 DAG、子图以及 CSV/JSON 数据；合并包还包含 `cwec_merged.xml`。
 
 ## 数据来源
 
@@ -82,7 +84,7 @@ CWE 1.x–4.x 使用 **Category**；5.0 把同一层改名为 **Grouping**。解
 python -I scripts/merge_versions.py --require-all   # 生成 data/merged/cwec_merged.xml + out/merged/
 ```
 
-完整运行 `build_all.py` 时会自动生成；加 `--no-merge` 可跳过。
+完整运行 `build_all.py` 时会自动生成；加 `--no-merge` 可跳过。合并包的发布资产是 `dist/cwe-merged.zip`。
 
 ## 图的结构（CWE 5.0，View 1000）
 
@@ -132,9 +134,10 @@ Grouping 是**组织层**，不属于弱点的父子层次，因此单独出图�
 ```
 cwe-graphs/
   data/v<version>/cwec_v<version>.xml(.zip)   原始 MITRE 数据
-  out/index.html                              全版本矩阵
   out/merged/                                 由合并 catalog 生成的图
   data/merged/cwec_merged.xml                 合并后的 CWE XML（1.0-5.0）
+  dist/cwe-<version>.zip                      每个版本一个独立 zip
+  dist/cwe-merged.zip                         合并 1.0-5.0 包
   out/v<version>/                             每个版本的完整产物
     index.html
     cwe-dag-full.svg
@@ -153,6 +156,7 @@ cwe-graphs/
   scripts/make_index.py                       生成 HTML 索引
   scripts/build_all.py                        并行构建所有版本
   scripts/merge_versions.py                   合并 catalog 为单个 XML + 总图
+  scripts/package_release.py                  把 out/ 打包成 dist/cwe-*.zip
 ```
 
 ### 每个版本内的文件
@@ -210,10 +214,12 @@ python -I scripts/build_all.py --jobs 1         # 串行构建（旧行为）
 python -I scripts/build_all.py --only 5.0       # 只构建一个版本
 python -I scripts/build_all.py --offline        # 只用本地数据，不联网
 python -I scripts/build_all.py --no-sfdp        # 跳过力导向总览（更快）
+python -I scripts/build_all.py --no-package     # 跳过 dist/*.zip 打包
 python -I scripts/merge_versions.py --require-all  # 合并总图（也会自动生成）
+python -I scripts/package_release.py            # 把 out/ 打包成 dist/*.zip
 ```
 
-`build_all.py` 会先为所选版本调用下载器，再用工作线程池并行生成 `out/v<version>/`。GitHub workflow 进一步采用每个版本一个 matrix job，并额外用一个 `merged` job 生成并集视图，CI 的实际耗时通常只需几分钟，而不是串行总和。将来 MITRE 发布新版本时，运行 `fetch_cwe.py --versions <新版本>`，或直接 `build_all.py --only <新版本>`，下载器会自动获取。
+`build_all.py` 会先为所选版本调用下载器，再用工作线程池并行生成 `out/v<version>/`。GitHub workflow 进一步采用每个版本一个 matrix job，并额外用一个 `merged` job 生成并集视图，CI 的实际耗时通常只需几分钟，而不是串行总和。每个 matrix job 上传自己的 `cwe-<version>.zip`，Release 为每个版本发布一个资产，另有 `cwe-merged.zip`。将来 MITRE 发布新版本时，运行 `fetch_cwe.py --versions <新版本>`，或直接 `build_all.py --only <新版本>`，下载器会自动获取。
 
 手动构建单个版本：
 
